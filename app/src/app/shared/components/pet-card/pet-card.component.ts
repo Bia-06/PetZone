@@ -8,7 +8,13 @@ import { ageOf } from '../../utils/format';
   template: `
     <article class="card pet" [attr.aria-label]="pet().name">
       <div class="pet__top">
-        <span class="avatar" aria-hidden="true">{{ initial() }}</span>
+        <span class="avatar" [class.avatar--photo]="pet().photo_url" aria-hidden="true">
+          @if (pet().photo_url) {
+            <img [src]="pet().photo_url" alt="" loading="lazy" />
+          } @else {
+            {{ initial() }}
+          }
+        </span>
         <div class="pet__id">
           <h3 class="pet__name">{{ pet().name }}</h3>
           <p class="pet__meta">{{ meta() }}</p>
@@ -23,8 +29,8 @@ import { ageOf } from '../../utils/format';
   styles: `
     :host { display: block; }
     .pet { height: 100%; box-sizing: border-box; }
-    .pet__top { display: flex; align-items: center; gap: 16px; }
-    .pet__id { flex: 1; min-width: 0; }
+    .pet__top { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 16px; }
+    .pet__id { flex: 1; min-width: 140px; }
     .pet__name {
       margin: 0;
       font: 500 24px/28px var(--font-display);

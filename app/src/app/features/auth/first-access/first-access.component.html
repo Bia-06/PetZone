@@ -1,0 +1,44 @@
+<app-auth-shell [title]="'Olá, ' + name()" subtitle="Este é seu primeiro acesso. Crie uma senha só sua.">
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <p class="notice">
+      Sua conta foi criada no balcão com uma senha provisória. Para sua segurança, escolha uma nova senha antes de continuar.
+    </p>
+
+    <div class="field">
+      <label class="field__label" for="password">Nova senha</label>
+      <div class="input-wrap">
+        <input #pass id="password" class="input" type="password" formControlName="password" autocomplete="new-password"
+          placeholder="Mínimo de 6 caracteres" [attr.aria-invalid]="show('password') ? 'true' : null" />
+        <app-password-toggle [for]="pass" />
+      </div>
+      @if (show('password')) {
+      <p class="field__error">A senha precisa ter pelo menos 6 caracteres.</p>
+      }
+    </div>
+
+    <div class="field">
+      <label class="field__label" for="confirmPassword">Confirmar nova senha</label>
+      <div class="input-wrap">
+        <input #conf id="confirmPassword" class="input" type="password" formControlName="confirmPassword"
+          autocomplete="new-password" placeholder="Repita a senha" [attr.aria-invalid]="confirmInvalid() ? 'true' : null" />
+        <app-password-toggle [for]="conf" />
+      </div>
+      @if (show('confirmPassword')) {
+      <p class="field__error">Confirme a senha.</p>
+      } @else if (mismatch()) {
+      <p class="field__error">As senhas não coincidem.</p>
+      }
+    </div>
+
+    @if (error()) {
+    <p class="form-error" role="alert">{{ error() }}</p>
+    }
+
+    <div class="form-actions">
+      <button class="btn btn--dark" type="submit" [disabled]="loading()">
+        {{ loading() ? 'Salvando…' : 'Salvar e continuar' }}
+      </button>
+      <button type="button" class="btn btn--light" (click)="leave()">Sair</button>
+    </div>
+  </form>
+</app-auth-shell>

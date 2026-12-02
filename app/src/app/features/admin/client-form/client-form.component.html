@@ -1,17 +1,47 @@
 <ion-content>
+  <app-admin-header />
   <main id="main" class="page page--wide">
     <h1 class="heading title">Clientes</h1>
 
     <div class="layout">
-      <!-- Cadastro no balcão -->
+      <!-- Cadastro no balcão, em passos -->
       <section class="card form-card" aria-labelledby="new-client-title">
         <h2 id="new-client-title" class="heading-sm">
           <ion-icon name="person-add-outline" aria-hidden="true"></ion-icon>
           Cadastrar cliente
         </h2>
+
+        @if (created(); as c) {
+        <!-- Sucesso: senha provisória para passar ao cliente -->
+        <div class="created" role="status">
+          <p class="created__title"><ion-icon name="checkmark-outline" aria-hidden="true"></ion-icon>{{ c.name }} foi cadastrado.</p>
+          <p class="notice">Passe os dados de acesso para o cliente. No primeiro acesso ele vai criar uma senha própria.</p>
+          <dl class="created__data">
+            <div><dt>E-mail</dt><dd>{{ c.email }}</dd></div>
+            <div><dt>Senha provisória</dt><dd class="created__pass">{{ c.temporaryPassword ?? DEFAULT_PASSWORD }}</dd></div>
+          </dl>
+          <button type="button" class="btn btn--dark" (click)="restart()">
+            <ion-icon name="add-outline" aria-hidden="true"></ion-icon>Cadastrar outro cliente
+          </button>
+        </div>
+        } @else {
         <p class="notice intro">Para quem chegou ao balcão sem conta no app.</p>
 
-        <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <div class="client-steps">
+          <p class="steps__text" aria-live="polite">Passo {{ step() }} de {{ steps.length }}</p>
+          <div class="steps__bar" role="progressbar" aria-label="Progresso do cadastro" aria-valuemin="1" [attr.aria-valuemax]="steps.length"
+            [attr.aria-valuenow]="step()" [attr.aria-valuetext]="'Passo ' + step() + ' de ' + steps.length + ': ' + STEPS[step()].title">
+            @for (s of steps; track s) {
+            <span class="steps__seg" [class.is-on]="s <= step()"></span>
+            }
+          </div>
+        </div>
+
+        <form [formGroup]="form" (ngSubmit)="next()" novalidate>
+          <h3 #stepTitle class="step-title" tabindex="-1">{{ STEPS[step()].title }}</h3>
+
+          @switch (step()) {
+          @case (1) {
           <div class="field">
             <label class="field__label" for="c-name">Nome completo</label>
             <input id="c-name" class="input" type="text" formControlName="name" autocomplete="off"
@@ -20,7 +50,16 @@
             <p class="field__error">Informe o nome do cliente.</p>
             }
           </div>
-
+          <div class="field">
+            <label class="field__label" for="c-cpf">CPF</label>
+            <input id="c-cpf" class="input" type="text" appMask="cpf" formControlName="cpf" placeholder="000.000.000-00"
+              [attr.aria-invalid]="show('cpf') ? 'true' : null" />
+            @if (show('cpf')) {
+            <p class="field__error">Informe um CPF válido.</p>
+            }
+          </div>
+          }
+          @case (2) {
           <div class="field">
             <label class="field__label" for="c-email">E-mail</label>
             <input id="c-email" class="input" type="email" formControlName="email" inputmode="email" autocomplete="off"
@@ -29,47 +68,52 @@
             <p class="field__error">Informe um e-mail válido.</p>
             }
           </div>
-
           <div class="field">
-            <label class="field__label" for="c-phone">Telefone</label>
-            <input id="c-phone" class="input" type="tel" formControlName="phone" inputmode="tel" autocomplete="off"
+            <label class="field__label" for="c-phone">Telefone com DDD</label>
+            <input id="c-phone" class="input" type="tel" appMask="phone" formControlName="phone" autocomplete="off"
               placeholder="(14) 99999-9999" [attr.aria-invalid]="show('phone') ? 'true' : null" />
             @if (show('phone')) {
             <p class="field__error">Informe o telefone com DDD.</p>
             }
           </div>
-
-          <div class="field">
-            <label class="field__label" for="c-cpf">CPF</label>
-            <input id="c-cpf" class="input" type="text" formControlName="cpf" inputmode="numeric"
-              placeholder="000.000.000-00" aria-describedby="c-cpf-hint" />
-            <p id="c-cpf-hint" class="field__hint">Opcional</p>
-          </div>
-
-          <div class="field">
-            <label class="field__label" for="c-pass">Senha provisória</label>
-            <input id="c-pass" class="input" type="text" formControlName="password" autocomplete="off"
-              placeholder="Mínimo de 6 caracteres" aria-describedby="c-pass-hint"
-              [attr.aria-invalid]="show('password') ? 'true' : null" />
-            @if (show('password')) {
-            <p class="field__error">A senha precisa ter pelo menos 6 caracteres.</p>
-            }
-            <p id="c-pass-hint" class="field__hint">O cliente pode trocar depois em "Esqueci minha senha".</p>
-          </div>
+          }
+          @case (3) {
+          <p class="notice">Usado na busca e entrega do pet em casa. Pode deixar em branco e o cliente completa depois em Meu perfil.</p>
+          <app-address-fields [group]="address" idPrefix="c-addr" />
+          }
+          @case (4) {
+          <dl class="review">
+            <div><dt>Nome</dt><dd>{{ form.value.name }}</dd></div>
+            <div><dt>CPF</dt><dd>{{ form.value.cpf }}</dd></div>
+            <div><dt>E-mail</dt><dd>{{ form.value.email }}</dd></div>
+            <div><dt>Telefone</dt><dd>{{ form.value.phone }}</dd></div>
+            <div><dt>Endereço</dt><dd>{{ addressLine() || 'Não informado' }}</dd></div>
+          </dl>
+          <p class="pass-info">
+            <ion-icon name="key-outline" aria-hidden="true"></ion-icon>
+            <span>A conta será criada com a senha provisória <strong>{{ DEFAULT_PASSWORD }}</strong>. No primeiro acesso o cliente cria a própria senha.</span>
+          </p>
+          }
+          }
 
           @if (formError()) {
           <p class="form-error" role="alert">{{ formError() }}</p>
           }
-          <div aria-live="polite">
-            @if (message()) {
-            <p class="notice">{{ message() }}</p>
-            }
-          </div>
 
-          <button class="btn btn--dark" type="submit" [disabled]="saving()">
-            {{ saving() ? 'Cadastrando…' : 'Cadastrar cliente' }}
-          </button>
+          <div class="form-actions" [class.form-actions--row]="step() > 1">
+            @if (step() > 1) {
+            <button type="button" class="btn btn--light" (click)="back()">Anterior</button>
+            }
+            <button class="btn btn--dark" type="submit" [disabled]="saving()">
+              @if (step() === 4) {
+              {{ saving() ? 'Cadastrando…' : 'Cadastrar cliente' }}
+              } @else {
+              Continuar
+              }
+            </button>
+          </div>
         </form>
+        }
       </section>
 
       <!-- Lista com busca -->
@@ -108,7 +152,7 @@
               <p class="client__name">{{ c.name }}</p>
               <p class="client__meta">
                 <span><ion-icon name="mail-outline" aria-hidden="true"></ion-icon>{{ c.email }}</span>
-                <a [href]="phoneHref(c.phone)"><ion-icon name="call-outline" aria-hidden="true"></ion-icon>{{ c.phone }}</a>
+                <a [href]="phoneHref(c.phone)"><ion-icon name="call-outline" aria-hidden="true"></ion-icon>{{ applyMask('phone', c.phone) }}</a>
               </p>
             </div>
             <span class="badge badge--COMPLETED">

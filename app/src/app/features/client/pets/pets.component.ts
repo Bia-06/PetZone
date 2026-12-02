@@ -6,6 +6,7 @@ import { Pet } from '../../../core/models/pet.model';
 import { ClientHeaderComponent } from '../../../shared/components/client-header/client-header.component';
 import { PetCardComponent } from '../../../shared/components/pet-card/pet-card.component';
 import { PetFormComponent } from '../pet-form/pet-form.component';
+import { resizeImage } from '../../../shared/utils/image';
 
 @Component({
   selector: 'app-pets',
@@ -23,6 +24,7 @@ export class PetsComponent implements ViewWillEnter {
   message = signal('');
   pets = signal<Pet[]>([]);
   formOpen = signal(false);
+  uploadingId = signal<number | null>(null);
 
   ionViewWillEnter() {
     this.load();
@@ -43,6 +45,27 @@ export class PetsComponent implements ViewWillEnter {
     this.formOpen.set(false);
     this.pets.update((list) => [...list, pet].sort((a, b) => a.name.localeCompare(b.name)));
     this.message.set(`${pet.name} foi cadastrado.`);
+  }
+
+  /** Foto escolhida da galeria ou câmera: reduz no aparelho e envia */
+  async changePhoto(pet: Pet, event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    this.uploadingId.set(pet.id);
+    this.error.set('');
+    this.message.set(`Enviando foto de ${pet.name}…`);
+    try {
+      const updated = await this.api.uploadPetPhoto(pet.id, await resizeImage(file));
+      this.pets.update((list) => list.map((p) => (p.id === pet.id ? updated : p)));
+      this.message.set(`Foto de ${pet.name} atualizada.`);
+    } catch (e: any) {
+      this.message.set('');
+      this.error.set(e?.message && !e?.status ? e.message : apiError(e, 'Não foi possível enviar a foto.'));
+    } finally {
+      this.uploadingId.set(null);
+    }
   }
 
   book(pet: Pet) {

@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { NewPet, Pet } from '../models/pet.model';
 import { Appointment, AppointmentStatus, Client, Service, Slot } from '../models/appointment.model';
+import { Address, Profile } from '../models/user.model';
 
 /** Chamadas da API de pets, serviços, agendamentos e clientes */
 @Injectable({ providedIn: 'root' })
@@ -22,12 +23,18 @@ export class ApiService {
   pets = () => this.get<Pet[]>('/pets');
   createPet = (pet: NewPet) => this.send<Pet>('post', '/pets', pet);
   deletePet = (id: number) => this.send<void>('delete', `/pets/${id}`);
+  uploadPetPhoto = (id: number, dataUrl: string) => this.send<Pet>('post', `/pets/${id}/photo`, { dataUrl });
+
+  // Meu perfil
+  me = () => this.get<Profile>('/me');
+  updateMe = (data: { name: string; phone: string; cpf: string; address: Partial<Address> | null }) =>
+    this.send<Profile>('patch', '/me', data);
 
   // Agendamento
   services = () => this.get<Service[]>('/appointments/services');
   slots = (date: string) => this.get<Slot[]>('/appointments/slots', { date });
   myAppointments = () => this.get<Appointment[]>('/appointments/mine');
-  book = (data: { pet_id: number; service_id: number; date_time: string; notes?: string }) =>
+  book = (data: { pet_id: number; service_ids: number[]; date_time: string; notes?: string; pickup?: boolean }) =>
     this.send<Appointment>('post', '/appointments', data);
   cancel = (id: number) => this.send<{ message: string }>('patch', `/appointments/${id}/cancel`);
 
@@ -36,7 +43,7 @@ export class ApiService {
   setStatus = (id: number, status: AppointmentStatus) =>
     this.send<{ id: number; status: AppointmentStatus }>('patch', `/appointments/admin/${id}/status`, { status });
   clients = (q = '') => this.get<Client[]>('/clients', q ? { q } : undefined);
-  createClient = (data: { name: string; email: string; phone: string; cpf?: string; password: string }) =>
+  createClient = (data: { name: string; email: string; phone: string; cpf: string; address?: Partial<Address> | null }) =>
     this.send<Client>('post', '/clients', data);
 }
 

@@ -46,7 +46,7 @@
         } @else {
         <ul class="appts" role="list">
           @for (a of upcoming(); track a.id) {
-          <li class="card appt">
+          <li class="card appt svc-accent" [class]="serviceClass(a.service.title)">
             <span class="icon-circle" aria-hidden="true">
               <ion-icon [name]="serviceIcon(a.service.title)"></ion-icon>
             </span>
@@ -55,10 +55,10 @@
                 {{ relativeDay(a.date_time) }}, {{ timeOf(a.date_time) }}
                 <span class="sr-only">({{ longDate(a.date_time) }})</span>
               </p>
-              <p class="appt__what">{{ a.pet.name }} · {{ a.service.title }} · {{ money(a.service.price) }}</p>
+              <p class="appt__what">{{ a.pet.name }} · {{ servicesTitle(a) }} · {{ money(a.total) }}</p>
               @if (a.status === 'CONFIRMED') {
               <button type="button" class="link appt__cancel" (click)="cancel(a)">
-                Cancelar<span class="sr-only"> {{ a.service.title }} de {{ a.pet.name }}</span>
+                Cancelar<span class="sr-only"> {{ servicesTitle(a) }} de {{ a.pet.name }}</span>
               </button>
               }
             </div>

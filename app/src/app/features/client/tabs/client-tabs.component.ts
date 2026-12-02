@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { IonIcon, IonLabel, IonTabBar, IonTabButton, IonTabs } from '@ionic/angular';
 
-/** Área do cliente: barra de abas inferior (Início, Meus pets, Agendar) */
+/** Área do cliente: barra de abas inferior (Início, Meus pets, Agendar, Histórico) */
 @Component({
   selector: 'app-client-tabs',
   imports: [IonTabs, IonTabBar, IonTabButton, IonIcon, IonLabel],
@@ -19,6 +19,10 @@ import { IonIcon, IonLabel, IonTabBar, IonTabButton, IonTabs } from '@ionic/angu
         <ion-tab-button tab="booking">
           <ion-icon name="calendar-outline" aria-hidden="true"></ion-icon>
           <ion-label>Agendar</ion-label>
+        </ion-tab-button>
+        <ion-tab-button tab="history">
+          <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
+          <ion-label>Histórico</ion-label>
         </ion-tab-button>
       </ion-tab-bar>
     </ion-tabs>

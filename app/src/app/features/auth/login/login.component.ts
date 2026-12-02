@@ -4,10 +4,11 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth';
 import { AuthShellComponent } from '../../../shared/components/auth-shell/auth-shell.component';
 import { showInvalid } from '../../../shared/utils/form-errors';
+import { PasswordToggleComponent } from '../../../shared/components/password-toggle/password-toggle.component';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink, AuthShellComponent],
+  imports: [ReactiveFormsModule, RouterLink, AuthShellComponent, PasswordToggleComponent],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
 })
@@ -36,7 +37,7 @@ export class LoginComponent {
     try {
       const { email, password } = this.form.getRawValue();
       const user = await this.auth.login(email, password);
-      await this.router.navigateByUrl(this.auth.homeRoute(user.role));
+      await this.router.navigateByUrl(this.auth.afterLoginRoute(user));
     } catch (e: any) {
       this.error.set(e?.error?.message ?? 'Não foi possível entrar. Verifique sua conexão e tente de novo.');
     } finally {

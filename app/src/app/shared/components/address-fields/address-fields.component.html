@@ -1,0 +1,67 @@
+<div [formGroup]="group()">
+  <div class="field">
+    <label class="field__label" [for]="id('zip')">CEP</label>
+    <input [id]="id('zip')" class="input" type="text" appMask="cep" formControlName="zip" autocomplete="postal-code"
+      placeholder="00000-000" (input)="onCep()" [attr.aria-invalid]="show('zip') ? 'true' : null"
+      [attr.aria-describedby]="id('zip-msg')" />
+    <p [id]="id('zip-msg')" class="field__hint" aria-live="polite">
+      @if (lookingUp()) { Buscando endereço… } @else if (cepMessage()) { {{ cepMessage() }} } @else { Digite o CEP para preencher o endereço. }
+    </p>
+    @if (show('zip')) {
+    <p class="field__error">Informe um CEP com 8 números.</p>
+    }
+  </div>
+
+  <div class="field">
+    <label class="field__label" [for]="id('street')">Rua</label>
+    <input [id]="id('street')" class="input" type="text" formControlName="street" autocomplete="address-line1"
+      [attr.aria-invalid]="show('street') ? 'true' : null" />
+    @if (show('street')) {
+    <p class="field__error">Informe a rua.</p>
+    }
+  </div>
+
+  <div class="row row--number">
+    <div class="field">
+      <label class="field__label" [for]="id('number')">Número</label>
+      <input [id]="id('number')" class="input" type="text" inputmode="numeric" formControlName="number"
+        [attr.aria-invalid]="show('number') ? 'true' : null" />
+      @if (show('number')) {
+      <p class="field__error">Informe o número.</p>
+      }
+    </div>
+    <div class="field">
+      <label class="field__label" [for]="id('complement')">Complemento</label>
+      <input [id]="id('complement')" class="input" type="text" formControlName="complement" autocomplete="address-line2"
+        placeholder="Apto, bloco (opcional)" />
+    </div>
+  </div>
+
+  <div class="field">
+    <label class="field__label" [for]="id('district')">Bairro</label>
+    <input [id]="id('district')" class="input" type="text" formControlName="district"
+      [attr.aria-invalid]="show('district') ? 'true' : null" />
+    @if (show('district')) {
+    <p class="field__error">Informe o bairro.</p>
+    }
+  </div>
+
+  <div class="row row--city">
+    <div class="field">
+      <label class="field__label" [for]="id('city')">Cidade</label>
+      <input [id]="id('city')" class="input" type="text" formControlName="city" autocomplete="address-level2"
+        [attr.aria-invalid]="show('city') ? 'true' : null" />
+      @if (show('city')) {
+      <p class="field__error">Informe a cidade.</p>
+      }
+    </div>
+    <div class="field">
+      <label class="field__label" [for]="id('state')">UF</label>
+      <input [id]="id('state')" class="input" type="text" formControlName="state" maxlength="2" autocomplete="address-level1"
+        placeholder="SP" [attr.aria-invalid]="show('state') ? 'true' : null" />
+      @if (show('state')) {
+      <p class="field__error">UF com 2 letras.</p>
+      }
+    </div>
+  </div>
+</div>

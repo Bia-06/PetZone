@@ -1,34 +1,42 @@
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { FormBuilder, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { IonContent, IonDatetime, IonFooter, IonIcon, IonModal, ViewWillEnter } from '@ionic/angular';
 import { ApiService, apiError } from '../../../core/services/api';
 import { Pet, SPECIES_LABEL } from '../../../core/models/pet.model';
-import { Appointment, Service, Slot } from '../../../core/models/appointment.model';
+import { Appointment, Service, Slot, servicesTitle } from '../../../core/models/appointment.model';
+import { Profile, formatAddress } from '../../../core/models/user.model';
 import { ClientHeaderComponent } from '../../../shared/components/client-header/client-header.component';
+import { AddressFieldsComponent, addressGroup } from '../../../shared/components/address-fields/address-fields.component';
 import { PetFormComponent } from '../pet-form/pet-form.component';
 import { longDate, money, toIsoDate } from '../../../shared/utils/format';
-import { serviceIcon } from '../../../shared/utils/service-icon';
+import { onlyDigits } from '../../../shared/utils/masks';
+import { serviceClass, serviceIcon } from '../../../shared/utils/service-icon';
 
-type Step = 1 | 2 | 3 | 4;
+type Step = 1 | 2 | 3 | 4 | 5;
+type Delivery = 'store' | 'pickup';
 
 const STEP_TITLES: Record<Step, string> = {
   1: 'Para qual pet?',
-  2: 'Qual serviço?',
+  2: 'Quais serviços?',
   3: 'Escolha o dia e o horário',
-  4: 'Confira e confirme',
+  4: 'Como o pet chega até nós?',
+  5: 'Confira e confirme',
 };
 
 @Component({
   selector: 'app-booking',
-  imports: [FormsModule, IonContent, IonFooter, IonIcon, IonDatetime, IonModal, ClientHeaderComponent, PetFormComponent],
+  imports: [
+    FormsModule, ReactiveFormsModule, RouterLink, IonContent, IonFooter, IonIcon, IonDatetime, IonModal,
+    ClientHeaderComponent, PetFormComponent, AddressFieldsComponent,
+  ],
   templateUrl: './booking.component.html',
   styleUrls: ['./booking.component.scss'],
 })
 export class BookingComponent implements ViewWillEnter {
   private api = inject(ApiService);
+  private fb = inject(FormBuilder);
   private route = inject(ActivatedRoute);
-  private router = inject(Router);
   private stepHeading = viewChild<ElementRef<HTMLElement>>('stepHeading');
   private content = viewChild(IonContent);
 
@@ -37,7 +45,10 @@ export class BookingComponent implements ViewWillEnter {
   readonly money = money;
   readonly longDate = longDate;
   readonly serviceIcon = serviceIcon;
-  readonly steps: Step[] = [1, 2, 3, 4];
+  readonly serviceClass = serviceClass;
+  readonly servicesTitle = servicesTitle;
+  readonly formatAddress = formatAddress;
+  readonly steps: Step[] = [1, 2, 3, 4, 5];
 
   step = signal<Step>(1);
   loading = signal(true);
@@ -50,12 +61,19 @@ export class BookingComponent implements ViewWillEnter {
   services = signal<Service[]>([]);
   slots = signal<Slot[]>([]);
   slotsLoading = signal(false);
+  profile = signal<Profile | null>(null);
 
   petId = signal<number | null>(null);
-  serviceId = signal<number | null>(null);
+  serviceIds = signal<number[]>([]);
   date = signal<string>(this.firstOpenDay());
   time = signal<string | null>(null);
+  delivery = signal<Delivery | null>(null);
   notes = '';
+
+  // Endereço preenchido aqui mesmo, se o perfil ainda não tiver
+  address = addressGroup(this.fb);
+  savingAddress = signal(false);
+  addressError = signal('');
 
   minDate = this.firstOpenDay();
   maxDate = (() => {
@@ -65,14 +83,18 @@ export class BookingComponent implements ViewWillEnter {
   })();
 
   pet = computed(() => this.pets().find((p) => p.id === this.petId()) ?? null);
-  service = computed(() => this.services().find((s) => s.id === this.serviceId()) ?? null);
+  selected = computed(() => this.services().filter((s) => this.serviceIds().includes(s.id)));
+  total = computed(() => this.selected().reduce((sum, s) => sum + Number(s.price), 0));
+  duration = computed(() => this.selected().reduce((sum, s) => sum + s.duration_minutes, 0));
   freeSlots = computed(() => this.slots().filter((s) => s.available).length);
+  savedAddress = computed(() => formatAddress(this.profile()?.address));
 
   canContinue = computed(() => {
     switch (this.step()) {
       case 1: return this.petId() !== null;
-      case 2: return this.serviceId() !== null;
+      case 2: return this.serviceIds().length > 0;
       case 3: return this.time() !== null;
+      case 4: return this.delivery() === 'store' || (this.delivery() === 'pickup' && !!this.savedAddress());
       default: return true;
     }
   });
@@ -80,16 +102,24 @@ export class BookingComponent implements ViewWillEnter {
   /** Mensagem do rodapé quando o botão Continuar ainda não pode ser usado */
   hint = computed(() => {
     if (this.canContinue()) return '';
-    return { 1: 'Escolha um pet para continuar.', 2: 'Escolha um serviço para continuar.', 3: 'Escolha um horário para continuar.', 4: '' }[this.step()];
+    switch (this.step()) {
+      case 1: return 'Escolha um pet para continuar.';
+      case 2: return 'Escolha pelo menos um serviço.';
+      case 3: return 'Escolha um horário para continuar.';
+      case 4: return this.delivery() === 'pickup' ? 'Salve o endereço para continuar.' : 'Escolha como o pet chega até nós.';
+      default: return '';
+    }
   });
 
   async ionViewWillEnter() {
     this.reset();
     this.loading.set(true);
     try {
-      const [pets, services] = await Promise.all([this.api.pets(), this.api.services()]);
+      const [pets, services, profile] = await Promise.all([this.api.pets(), this.api.services(), this.api.me()]);
       this.pets.set(pets);
       this.services.set(services);
+      this.profile.set(profile);
+      this.address.reset(addressGroup(this.fb, profile.address).getRawValue());
       const fromQuery = Number(this.route.snapshot.queryParamMap.get('pet'));
       if (pets.some((p) => p.id === fromQuery)) {
         this.petId.set(fromQuery);
@@ -108,11 +138,20 @@ export class BookingComponent implements ViewWillEnter {
     this.done.set(null);
     this.error.set('');
     this.petId.set(null);
-    this.serviceId.set(null);
+    this.serviceIds.set([]);
     this.date.set(this.firstOpenDay());
     this.time.set(null);
+    this.delivery.set(null);
+    this.addressError.set('');
     this.notes = '';
   }
+
+  /** Marca ou desmarca um serviço (vários podem ser escolhidos) */
+  toggleService(id: number) {
+    this.serviceIds.update((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
+  }
+
+  isSelected = (id: number) => this.serviceIds().includes(id);
 
   /** Domingo fechado */
   isOpenDay = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`).getDay() !== 0;
@@ -145,9 +184,36 @@ export class BookingComponent implements ViewWillEnter {
     }
   }
 
+  /** Salva o endereço no perfil (necessário para busca e entrega) */
+  async saveAddress() {
+    if (this.address.invalid) {
+      this.address.markAllAsTouched();
+      return;
+    }
+    const p = this.profile();
+    if (!p) return;
+    this.savingAddress.set(true);
+    this.addressError.set('');
+    try {
+      const a = this.address.getRawValue();
+      const updated = await this.api.updateMe({
+        name: p.name,
+        phone: p.phone,
+        cpf: p.cpf ?? '',
+        address: { ...a, zip: onlyDigits(a.zip), state: a.state.toUpperCase() },
+      });
+      this.profile.set(updated);
+    } catch (e) {
+      const msg = apiError(e, 'Não foi possível salvar o endereço.');
+      this.addressError.set(/cpf/i.test(msg) ? 'Complete seu CPF em Meu perfil antes de salvar o endereço.' : msg);
+    } finally {
+      this.savingAddress.set(false);
+    }
+  }
+
   async next() {
     if (!this.canContinue()) return;
-    if (this.step() === 4) return this.confirm();
+    if (this.step() === 5) return this.confirm();
     const to = (this.step() + 1) as Step;
     if (to === 3) await this.loadSlots();
     this.goTo(to);
@@ -177,9 +243,10 @@ export class BookingComponent implements ViewWillEnter {
     try {
       const appt = await this.api.book({
         pet_id: this.petId()!,
-        service_id: this.serviceId()!,
+        service_ids: this.serviceIds(),
         date_time: `${this.date()}T${this.time()}`,
         notes: this.notes.trim() || undefined,
+        pickup: this.delivery() === 'pickup',
       });
       this.done.set(appt);
       this.content()?.scrollToTop(0);
@@ -194,9 +261,5 @@ export class BookingComponent implements ViewWillEnter {
     } finally {
       this.submitting.set(false);
     }
-  }
-
-  goHome() {
-    this.router.navigateByUrl('/client/home');
   }
 }

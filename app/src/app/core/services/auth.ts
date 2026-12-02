@@ -43,7 +43,7 @@ export class AuthService {
   }
 
   async register(data: {
-    name: string; email: string; phone: string; cpf?: string; password: string;
+    name: string; email: string; phone: string; cpf: string; password: string;
   }): Promise<User> {
     const res = await firstValueFrom(
       this.http.post<AuthResponse>(`${this.api}/auth/register`, data)
@@ -62,6 +62,26 @@ export class AuthService {
     return firstValueFrom(
       this.http.post<{ message: string }>(`${this.api}/auth/reset-password`, { token, newPassword })
     );
+  }
+
+  /** Troca a senha (primeiro acesso ou perfil) e atualiza o usuário salvo */
+  async changePassword(newPassword: string, currentPassword?: string): Promise<User> {
+    const res = await firstValueFrom(
+      this.http.post<{ message: string; user: User }>(`${this.api}/auth/change-password`, { newPassword, currentPassword })
+    );
+    await this.setUser(res.user);
+    return res.user;
+  }
+
+  /** Atualiza os dados do usuário logado (ex.: nome alterado no perfil) */
+  async setUser(user: User) {
+    this._user.set(user);
+    await Preferences.set({ key: USER_KEY, value: JSON.stringify(user) });
+  }
+
+  /** Para onde ir depois de entrar: primeiro acesso ou home do perfil */
+  afterLoginRoute(user: User | null = this._user()): string {
+    return user?.mustChangePassword ? '/first-access' : this.homeRoute(user?.role ?? null);
   }
 
   async logout(): Promise<void> {

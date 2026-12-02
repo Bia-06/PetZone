@@ -181,7 +181,7 @@
     grid-template-columns: 1fr;
 
     img {
-      aspect-ratio: 16 / 9;
+      height: clamp(120px, 22vh, 180px);
       min-height: 0;
     }
   }
@@ -190,5 +190,17 @@
 @media (max-width: 720px) {
   .agenda {
     padding: 0 16px;
+  }
+}
+
+/* Celular: o seletor de data ocupa a linha inteira sem passar da borda */
+@media (max-width: 560px) {
+  .date-nav {
+    width: 100%;
+  }
+
+  .date-input {
+    flex: 1;
+    min-width: 0;
   }
 }

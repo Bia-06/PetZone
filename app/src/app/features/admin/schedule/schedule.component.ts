@@ -1,16 +1,17 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { IonContent, IonIcon, ViewWillEnter } from '@ionic/angular';
+import { AdminHeaderComponent } from '../../../shared/components/admin-header/admin-header.component';
 import { ApiService, apiError } from '../../../core/services/api';
-import { Appointment, AppointmentStatus, STATUS_LABEL } from '../../../core/models/appointment.model';
+import { Appointment, AppointmentStatus, STATUS_LABEL, servicesTitle } from '../../../core/models/appointment.model';
 import { SPECIES_LABEL } from '../../../core/models/pet.model';
 import { longDate, money, parseLocal, timeOf, toIsoDate } from '../../../shared/utils/format';
-import { serviceIcon } from '../../../shared/utils/service-icon';
+import { serviceClass, serviceIcon } from '../../../shared/utils/service-icon';
 
 type Filter = 'ALL' | AppointmentStatus;
 
 @Component({
   selector: 'app-schedule',
-  imports: [IonContent, IonIcon],
+  imports: [IonContent, IonIcon, AdminHeaderComponent],
   templateUrl: './schedule.component.html',
   styleUrls: ['./schedule.component.scss'],
 })
@@ -23,6 +24,8 @@ export class ScheduleComponent implements ViewWillEnter {
   readonly timeOf = timeOf;
   readonly money = money;
   readonly serviceIcon = serviceIcon;
+  readonly serviceClass = serviceClass;
+  readonly servicesTitle = servicesTitle;
 
   date = signal(toIsoDate(new Date()));
   filter = signal<Filter>('ALL');
@@ -53,7 +56,7 @@ export class ScheduleComponent implements ViewWillEnter {
   );
 
   revenue = computed(() =>
-    this.items().filter((a) => a.status !== 'CANCELLED').reduce((sum, a) => sum + Number(a.service.price), 0)
+    this.items().filter((a) => a.status !== 'CANCELLED').reduce((sum, a) => sum + Number(a.total), 0)
   );
 
   ionViewWillEnter() {

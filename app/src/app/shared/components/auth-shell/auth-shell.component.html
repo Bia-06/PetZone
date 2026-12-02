@@ -1,13 +1,9 @@
-<ion-content [fullscreen]="true">
+<!-- Página sem rolagem: só o cartão branco rola se o conteúdo não couber (tela pequena ou teclado aberto) -->
+<ion-content [fullscreen]="true" [scrollY]="false">
     <div class="shell">
         <header class="hero">
             <div class="hero__inner">
-                <div class="hero__top">
-                    <span class="brand"><img class="brand__logo" src="/img/petzone-logo.png" alt="PetZone" width="180" height="38" /></span>
-                    @if (back()) {
-                    <a class="back" [routerLink]="back()">Voltar</a>
-                    }
-                </div>
+                <span class="brand"><img class="brand__logo" src="/img/petzone-logo.png" alt="PetZone" width="180" height="38" /></span>
                 <h1>{{ title() }}</h1>
                 @if (subtitle()) {
                 <p>{{ subtitle() }}</p>
@@ -16,7 +12,16 @@
         </header>
 
         <main class="sheet">
-            <ng-content />
+            <div class="sheet__inner">
+                <ng-content />
+
+                @if (back()) {
+                <a class="btn btn--light shell__back" [routerLink]="back()">
+                    <ion-icon name="arrow-back-outline" aria-hidden="true"></ion-icon>
+                    {{ backLabel() }}
+                </a>
+                }
+            </div>
         </main>
     </div>
 </ion-content>

@@ -10,26 +10,40 @@
       </figure>
       <h1 id="done-title" class="heading" tabindex="-1">Agendamento confirmado</h1>
       <p class="notice">
-        {{ a.service.title }} de {{ a.pet.name }} em {{ longDate(a.date_time) }}, às {{ a.date_time.slice(11, 16) }}.
+        {{ servicesTitle(a) }} de {{ a.pet.name }} em {{ longDate(a.date_time) }}, às {{ a.date_time.slice(11, 16) }}.
+        @if (a.pickup) {
+        Vamos buscar o pet em {{ a.pickup_address }} e levar de volta depois do atendimento.
+        } @else {
         Chegue com 10 minutos de antecedência.
+        }
       </p>
       <div class="done__actions">
-        <button type="button" class="btn btn--dark" (click)="goHome()">Ver meus agendamentos</button>
-        <button type="button" class="btn btn--light" (click)="ionViewWillEnter()">Agendar outro serviço</button>
+        <a class="btn btn--dark" routerLink="/client/history" [queryParams]="{ ver: 'proximos' }">
+          <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
+          Ver meus agendamentos
+        </a>
+        <button type="button" class="btn btn--light" (click)="ionViewWillEnter()">
+          <ion-icon name="add-outline" aria-hidden="true"></ion-icon>
+          Agendar outro serviço
+        </button>
+        <a class="btn btn--light" routerLink="/client/home">
+          <ion-icon name="home-outline" aria-hidden="true"></ion-icon>
+          Voltar ao início
+        </a>
       </div>
     </main>
     } @else {
-    <main id="main">
+    <main id="main" [class.is-final]="step() === 5">
       <h1 class="heading title">Agendar serviço</h1>
 
       <!-- Indicador de progresso -->
       <div class="progress">
-        <p class="progress__text" aria-live="polite">Passo {{ step() }} de 4</p>
-        <div class="progress__bar" role="progressbar" aria-label="Progresso do agendamento"
-          aria-valuemin="1" aria-valuemax="4" [attr.aria-valuenow]="step()"
-          [attr.aria-valuetext]="'Passo ' + step() + ' de 4: ' + STEP_TITLES[step()]">
+        <p class="steps__text" aria-live="polite">Passo {{ step() }} de {{ steps.length }}</p>
+        <div class="steps__bar" role="progressbar" aria-label="Progresso do agendamento"
+          aria-valuemin="1" [attr.aria-valuemax]="steps.length" [attr.aria-valuenow]="step()"
+          [attr.aria-valuetext]="'Passo ' + step() + ' de ' + steps.length + ': ' + STEP_TITLES[step()]">
           @for (s of steps; track s) {
-          <span class="progress__seg" [class.is-on]="s <= step()"></span>
+          <span class="steps__seg" [class.is-on]="s <= step()"></span>
           }
         </div>
       </div>
@@ -63,7 +77,9 @@
         @for (p of pets(); track p.id) {
         <button type="button" role="radio" class="card card--selectable option"
           [attr.aria-checked]="petId() === p.id" (click)="petId.set(p.id)">
-          <span class="avatar" aria-hidden="true">{{ p.name.charAt(0).toUpperCase() }}</span>
+          <span class="avatar" [class.avatar--photo]="p.photo_url" aria-hidden="true">
+            @if (p.photo_url) { <img [src]="p.photo_url" alt="" /> } @else { {{ p.name.charAt(0).toUpperCase() }} }
+          </span>
           <span class="option__text">
             <span class="option__title">{{ p.name }}</span>
             <span class="option__meta">{{ SPECIES_LABEL[p.species] }} · {{ p.breed }}</span>
@@ -76,21 +92,30 @@
       }
       }
 
-      <!-- 2. Serviço -->
+      <!-- 2. Serviços: pode escolher mais de um -->
       @case (2) {
-      <div class="options" role="radiogroup" aria-label="Serviços">
+      <p class="step-help" id="services-help">Você pode escolher mais de um. Todos são feitos no mesmo horário.</p>
+      <div class="options" role="group" aria-label="Serviços" aria-describedby="services-help">
         @for (s of services(); track s.id) {
-        <button type="button" role="radio" class="card card--selectable option"
-          [attr.aria-checked]="serviceId() === s.id" (click)="serviceId.set(s.id)">
-          <span class="icon-circle" aria-hidden="true"><ion-icon [name]="serviceIcon(s.title)"></ion-icon></span>
+        <button type="button" role="checkbox" class="card card--selectable option"
+          [attr.aria-checked]="isSelected(s.id)" (click)="toggleService(s.id)">
+          <span [class]="'icon-circle ' + serviceClass(s.title)" aria-hidden="true"><ion-icon [name]="serviceIcon(s.title)"></ion-icon></span>
           <span class="option__text">
             <span class="option__title">{{ s.title }}</span>
-            <span class="option__meta">{{ s.duration_minutes }} min</span>
+            <span class="option__meta">{{ s.duration_minutes }} min · {{ money(s.price) }}</span>
           </span>
-          <span class="option__price">{{ money(s.price) }}</span>
+          <span class="check" aria-hidden="true">
+            @if (isSelected(s.id)) { <ion-icon name="checkmark-outline"></ion-icon> }
+          </span>
         </button>
         }
       </div>
+      @if (selected().length) {
+      <p class="selection-total" aria-live="polite">
+        {{ selected().length }} {{ selected().length === 1 ? 'serviço' : 'serviços' }} · {{ duration() }} min ·
+        <strong>{{ money(total()) }}</strong>
+      </p>
+      }
       }
 
       <!-- 3. Dia e horário -->
@@ -126,25 +151,86 @@
       }
       }
 
-      <!-- 4. Confirmação: faixa escura com cartão branco -->
+      <!-- 4. Entrega: levar até a loja ou busca e entrega em casa -->
       @case (4) {
-      <section class="band-dark summary" aria-label="Resumo do agendamento">
-        <div class="card summary__card">
-          <dl>
-            <div><dt>Pet</dt><dd>{{ pet()?.name }}</dd></div>
-            <div><dt>Serviço</dt><dd>{{ service()?.title }} · {{ service()?.duration_minutes }} min</dd></div>
-            <div><dt>Data e hora</dt><dd>{{ longDate(date()) }}, às {{ time() }}</dd></div>
-          </dl>
-          <p class="summary__price"><span class="sr-only">Valor: </span>{{ money(service()?.price ?? 0) }}</p>
+      <div class="options" role="radiogroup" aria-label="Como o pet chega até nós">
+        <button type="button" role="radio" class="card card--selectable option"
+          [attr.aria-checked]="delivery() === 'store'" (click)="delivery.set('store')">
+          <span class="icon-circle" aria-hidden="true"><ion-icon name="storefront-outline"></ion-icon></span>
+          <span class="option__text">
+            <span class="option__title">Levo até a loja</span>
+            <span class="option__meta">Você traz e busca o pet no horário</span>
+          </span>
+          <span class="option__state">{{ delivery() === 'store' ? 'Selecionado' : '' }}</span>
+        </button>
+        <button type="button" role="radio" class="card card--selectable option"
+          [attr.aria-checked]="delivery() === 'pickup'" (click)="delivery.set('pickup')">
+          <span class="icon-circle" aria-hidden="true"><ion-icon name="car-outline"></ion-icon></span>
+          <span class="option__text">
+            <span class="option__title">Busca e entrega</span>
+            <span class="option__meta">Buscamos e levamos o pet em casa</span>
+          </span>
+          <span class="option__state">{{ delivery() === 'pickup' ? 'Selecionado' : '' }}</span>
+        </button>
+      </div>
+
+      @if (delivery() === 'pickup') {
+      <section class="card pickup" aria-labelledby="pickup-title">
+        <h3 id="pickup-title" class="pickup__title">
+          <ion-icon name="location-outline" aria-hidden="true"></ion-icon>Endereço de busca
+        </h3>
+        @if (savedAddress()) {
+        <p class="pickup__address">{{ savedAddress() }}</p>
+        <a class="link" routerLink="/client/profile">Alterar em Meu perfil</a>
+        } @else {
+        <p class="notice">Informe onde buscamos o pet. O endereço fica salvo no seu perfil.</p>
+        <app-address-fields [group]="address" idPrefix="b-addr" />
+        @if (addressError()) {
+        <p class="form-error" role="alert">{{ addressError() }}</p>
+        }
+        <button type="button" class="btn btn--light" (click)="saveAddress()" [disabled]="savingAddress()">
+          {{ savingAddress() ? 'Salvando…' : 'Salvar endereço' }}
+        </button>
+        }
+      </section>
+      }
+      }
+
+      <!-- 5. Confirmação: resumo compacto -->
+      @case (5) {
+      <section class="summary" [class]="'summary ' + serviceClass(selected()[0]?.title ?? '')" aria-label="Resumo do agendamento">
+        <div class="summary__head">
+          <span class="icon-circle summary__icon" aria-hidden="true">
+            <ion-icon [name]="selected().length > 1 ? 'paw-outline' : serviceIcon(selected()[0]?.title ?? '')"></ion-icon>
+          </span>
+          <div class="summary__service">
+            <p class="summary__title">{{ servicesTitle({ services: selected() }) }}</p>
+            <p class="summary__duration">{{ duration() }} min</p>
+          </div>
+          <p class="summary__price"><span class="sr-only">Valor total: </span>{{ money(total()) }}</p>
         </div>
 
-        <div class="field summary__notes">
-          <label class="field__label" for="notes">Observações para a equipe</label>
-          <textarea id="notes" class="input" [(ngModel)]="notes" maxlength="300"
-            placeholder="Ex.: ele fica nervoso com secador" aria-describedby="notes-hint"></textarea>
-          <p id="notes-hint" class="field__hint">Opcional</p>
-        </div>
+        <dl class="summary__rows">
+          <div>
+            <dt><ion-icon name="paw-outline" aria-hidden="true"></ion-icon>Pet</dt>
+            <dd>{{ pet()?.name }}</dd>
+          </div>
+          <div>
+            <dt><ion-icon name="calendar-outline" aria-hidden="true"></ion-icon>Data</dt>
+            <dd>{{ longDate(date()) }}, {{ time() }}</dd>
+          </div>
+          <div>
+            <dt><ion-icon [name]="delivery() === 'pickup' ? 'car-outline' : 'storefront-outline'" aria-hidden="true"></ion-icon>Entrega</dt>
+            <dd>{{ delivery() === 'pickup' ? 'Busca e entrega' : 'Levo até a loja' }}</dd>
+          </div>
+        </dl>
       </section>
+
+      <div class="field summary__notes">
+        <label class="field__label" for="notes">Observações para a equipe <span class="muted">(opcional)</span></label>
+        <textarea id="notes" class="input" rows="2" [(ngModel)]="notes" maxlength="300"
+          placeholder="Ex.: ele fica nervoso com secador"></textarea>
+      </div>
       }
       }
       }
@@ -164,18 +250,17 @@
 
 <!-- Rodapé fixo do wizard -->
 @if (!done() && !loading() && pets().length > 0) {
-<ion-footer class="wizard-footer" [class.is-dark]="step() === 4">
+<ion-footer class="wizard-footer">
   @if (hint()) {
   <p class="wizard-footer__hint" aria-live="polite">{{ hint() }}</p>
   }
   <div class="wizard-footer__actions">
     @if (step() > 1) {
-    <button type="button" class="btn" [class.btn--light]="step() !== 4" [class.btn--ghost-dark]="step() === 4"
-      (click)="back()">Voltar</button>
+    <button type="button" class="btn btn--light btn--back" (click)="back()">Voltar</button>
     }
-    <button type="button" class="btn" [class.btn--dark]="step() !== 4" [class.btn--inverse]="step() === 4"
+    <button type="button" class="btn btn--dark"
       [attr.aria-disabled]="!canContinue() || submitting() ? 'true' : null" (click)="next()">
-      @if (step() === 4) {
+      @if (step() === 5) {
       {{ submitting() ? 'Confirmando…' : 'Confirmar agendamento' }}
       } @else {
       Continuar

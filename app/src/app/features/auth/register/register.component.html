@@ -1,5 +1,20 @@
-<app-auth-shell title="Criar conta" subtitle="Cadastre-se para agendar serviços." back="/login">
-  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+<app-auth-shell title="Criar conta" subtitle="Leva menos de um minuto." back="/login" backLabel="Já tenho conta">
+  <form [formGroup]="form" (ngSubmit)="next()" novalidate>
+    <!-- Progresso -->
+    <div class="register-steps">
+      <p class="steps__text" aria-live="polite">Passo {{ step() }} de 3</p>
+      <div class="steps__bar" role="progressbar" aria-label="Progresso do cadastro" aria-valuemin="1"
+        aria-valuemax="3" [attr.aria-valuenow]="step()" [attr.aria-valuetext]="'Passo ' + step() + ' de 3: ' + STEPS[step()].title">
+        @for (s of steps; track s) {
+        <span class="steps__seg" [class.is-on]="s <= step()"></span>
+        }
+      </div>
+    </div>
+
+    <h2 #stepTitle class="step-title" tabindex="-1">{{ STEPS[step()].title }}</h2>
+
+    @switch (step()) {
+    @case (1) {
     <div class="field">
       <label class="field__label" for="name">Nome completo</label>
       <input id="name" class="input" type="text" formControlName="name" autocomplete="name" placeholder="Maria Silva"
@@ -10,6 +25,17 @@
     </div>
 
     <div class="field">
+      <label class="field__label" for="cpf">CPF</label>
+      <input id="cpf" class="input" type="text" appMask="cpf" formControlName="cpf" placeholder="000.000.000-00"
+        [attr.aria-invalid]="show('cpf') ? 'true' : null" />
+      @if (show('cpf')) {
+      <p class="field__error">Informe um CPF válido.</p>
+      }
+    </div>
+    }
+
+    @case (2) {
+    <div class="field">
       <label class="field__label" for="email">E-mail</label>
       <input id="email" class="input" type="email" formControlName="email" autocomplete="email" inputmode="email"
         placeholder="voce@email.com" [attr.aria-invalid]="show('email') ? 'true' : null" />
@@ -19,24 +45,23 @@
     </div>
 
     <div class="field">
-      <label class="field__label" for="phone">Telefone</label>
-      <input id="phone" class="input" type="tel" formControlName="phone" autocomplete="tel" inputmode="tel"
+      <label class="field__label" for="phone">Telefone com DDD</label>
+      <input id="phone" class="input" type="tel" appMask="phone" formControlName="phone" autocomplete="tel"
         placeholder="(14) 99999-9999" [attr.aria-invalid]="show('phone') ? 'true' : null" />
       @if (show('phone')) {
-      <p class="field__error">Informe seu telefone.</p>
+      <p class="field__error">Informe o telefone com DDD.</p>
       }
     </div>
+    }
 
-    <div class="field">
-      <label class="field__label" for="cpf">CPF (opcional)</label>
-      <input id="cpf" class="input" type="text" formControlName="cpf" inputmode="numeric"
-        placeholder="000.000.000-00" />
-    </div>
-
+    @case (3) {
     <div class="field">
       <label class="field__label" for="password">Senha</label>
-      <input id="password" class="input" type="password" formControlName="password" autocomplete="new-password"
-        placeholder="Mínimo de 6 caracteres" [attr.aria-invalid]="show('password') ? 'true' : null" />
+      <div class="input-wrap">
+        <input #pass id="password" class="input" type="password" formControlName="password" autocomplete="new-password"
+          placeholder="Mínimo de 6 caracteres" [attr.aria-invalid]="show('password') ? 'true' : null" />
+        <app-password-toggle [for]="pass" />
+      </div>
       @if (show('password')) {
       <p class="field__error">A senha precisa ter pelo menos 6 caracteres.</p>
       }
@@ -44,24 +69,35 @@
 
     <div class="field">
       <label class="field__label" for="confirmPassword">Confirmar senha</label>
-      <input id="confirmPassword" class="input" type="password" formControlName="confirmPassword"
-        autocomplete="new-password" placeholder="Repita a senha"
-        [attr.aria-invalid]="confirmInvalid() ? 'true' : null" />
+      <div class="input-wrap">
+        <input #conf id="confirmPassword" class="input" type="password" formControlName="confirmPassword"
+          autocomplete="new-password" placeholder="Repita a senha" [attr.aria-invalid]="confirmInvalid() ? 'true' : null" />
+        <app-password-toggle [for]="conf" />
+      </div>
       @if (show('confirmPassword')) {
       <p class="field__error">Confirme a senha.</p>
       } @else if (mismatch()) {
       <p class="field__error">As senhas não coincidem.</p>
       }
     </div>
+    }
+    }
 
     @if (error()) {
     <p class="form-error" role="alert">{{ error() }}</p>
     }
 
-    <button class="btn btn--dark" type="submit" [disabled]="loading()">
-      {{ loading() ? 'Criando conta…' : 'Criar conta' }}
-    </button>
-
-    <a class="link center has-account" routerLink="/login">Já tenho conta</a>
+    <div class="form-actions" [class.form-actions--row]="step() > 1">
+      @if (step() > 1) {
+      <button type="button" class="btn btn--light" (click)="back()">Anterior</button>
+      }
+      <button class="btn btn--dark" type="submit" [disabled]="loading()">
+        @if (isLast()) {
+        {{ loading() ? 'Criando conta…' : 'Criar conta' }}
+        } @else {
+        Continuar
+        }
+      </button>
+    </div>
   </form>
 </app-auth-shell>

@@ -4,11 +4,11 @@ import { AlertController, IonContent, IonIcon, IonRefresher, IonRefresherContent
 import { AuthService } from '../../../core/services/auth';
 import { ApiService, apiError } from '../../../core/services/api';
 import { Pet } from '../../../core/models/pet.model';
-import { Appointment, STATUS_LABEL } from '../../../core/models/appointment.model';
+import { Appointment, STATUS_LABEL, servicesTitle } from '../../../core/models/appointment.model';
 import { ClientHeaderComponent } from '../../../shared/components/client-header/client-header.component';
 import { PetCardComponent } from '../../../shared/components/pet-card/pet-card.component';
 import { firstName, longDate, money, relativeDay, timeOf, toIsoDate } from '../../../shared/utils/format';
-import { serviceIcon } from '../../../shared/utils/service-icon';
+import { serviceClass, serviceIcon } from '../../../shared/utils/service-icon';
 
 @Component({
   selector: 'app-home',
@@ -44,6 +44,8 @@ export class HomeComponent implements ViewWillEnter {
   readonly timeOf = timeOf;
   readonly money = money;
   readonly serviceIcon = serviceIcon;
+  readonly serviceClass = serviceClass;
+  readonly servicesTitle = servicesTitle;
 
   // Recarrega sempre que a aba aparece (ex.: voltou do agendamento)
   ionViewWillEnter() {
@@ -67,7 +69,7 @@ export class HomeComponent implements ViewWillEnter {
   async cancel(a: Appointment) {
     const alert = await this.alerts.create({
       header: 'Cancelar agendamento?',
-      message: `${a.service.title} de ${a.pet.name}, ${relativeDay(a.date_time).toLowerCase()} às ${timeOf(a.date_time)}.`,
+      message: `${servicesTitle(a)} de ${a.pet.name}, ${relativeDay(a.date_time).toLowerCase()} às ${timeOf(a.date_time)}.`,
       buttons: [
         { text: 'Manter', role: 'cancel' },
         { text: 'Cancelar agendamento', role: 'destructive' },

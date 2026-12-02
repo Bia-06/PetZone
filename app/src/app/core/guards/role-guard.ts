@@ -8,5 +8,7 @@ export const roleGuard = (role: UserRole): CanActivateFn => () => {
   const router = inject(Router);
 
   if (!auth.isLoggedIn()) return router.createUrlTree(['/login']);
+  // Senha provisória: precisa criar a própria senha antes de usar o app
+  if (auth.user()?.mustChangePassword) return router.createUrlTree(['/first-access']);
   return auth.role() === role ? true : router.createUrlTree([auth.homeRoute()]);
 };

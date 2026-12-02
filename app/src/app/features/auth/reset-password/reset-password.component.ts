@@ -4,13 +4,14 @@ import { FormBuilder, ReactiveFormsModule, ValidatorFn, Validators } from '@angu
 import { AuthService } from '../../../core/services/auth';
 import { AuthShellComponent } from '../../../shared/components/auth-shell/auth-shell.component';
 import { showInvalid } from '../../../shared/utils/form-errors';
+import { PasswordToggleComponent } from '../../../shared/components/password-toggle/password-toggle.component';
 
 const passwordsMatch: ValidatorFn = (group) =>
   group.get('newPassword')?.value === group.get('confirmPassword')?.value ? null : { mismatch: true };
 
 @Component({
   selector: 'app-reset-password',
-  imports: [ReactiveFormsModule, RouterLink, AuthShellComponent],
+  imports: [ReactiveFormsModule, RouterLink, AuthShellComponent, PasswordToggleComponent],
   templateUrl: './reset-password.component.html',
   styleUrl: './reset-password.component.scss',
 })

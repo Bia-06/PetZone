@@ -6,16 +6,18 @@ import authRoutes from './routes/auth';
 import petRoutes from './routes/pets';
 import appointmentRoutes from './routes/appointments';
 import clientRoutes from './routes/clients';
+import meRoutes from './routes/me';
 
 const app = express();
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '3mb' })); // fotos dos pets vão como data URL
 
 app.get('/health', (_req, res) => res.json({ status: 'ok' }));
 app.use('/auth', authRoutes);
 app.use('/pets', petRoutes);
 app.use('/appointments', appointmentRoutes);
 app.use('/clients', clientRoutes);
+app.use('/me', meRoutes);
 
 // Erro inesperado: registra no console e responde com mensagem amigável
 app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {

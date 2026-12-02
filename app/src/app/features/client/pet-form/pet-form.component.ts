@@ -5,6 +5,7 @@ import { ApiService, apiError } from '../../../core/services/api';
 import { Pet, SPECIES_LABEL, Species } from '../../../core/models/pet.model';
 import { showInvalid } from '../../../shared/utils/form-errors';
 import { toIsoDate } from '../../../shared/utils/format';
+import { resizeImage } from '../../../shared/utils/image';
 
 /** Formulário de cadastro de pet (usado dentro do modal em folha inferior) */
 @Component({
@@ -23,6 +24,23 @@ export class PetFormComponent {
   loading = signal(false);
   error = signal('');
   today = toIsoDate(new Date());
+
+  /** Foto já reduzida (data URL), enviada depois que o pet é criado */
+  photo = signal<string | null>(null);
+  photoError = signal('');
+
+  async onPhoto(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    this.photoError.set('');
+    try {
+      this.photo.set(await resizeImage(file));
+    } catch (e: any) {
+      this.photoError.set(e?.message ?? 'Não foi possível usar essa foto.');
+    }
+  }
 
   species: { value: Species; label: string }[] = (Object.keys(SPECIES_LABEL) as Species[]).map((value) => ({
     value,
@@ -61,7 +79,7 @@ export class PetFormComponent {
     this.error.set('');
     try {
       const v = this.form.getRawValue();
-      const pet = await this.api.createPet({
+      let pet = await this.api.createPet({
         name: v.name,
         species: v.species,
         breed: v.breed,
@@ -69,7 +87,15 @@ export class PetFormComponent {
         birth_date: v.birth_date || null,
         notes: v.notes || null,
       });
+      if (this.photo()) {
+        try {
+          pet = await this.api.uploadPetPhoto(pet.id, this.photo()!);
+        } catch {
+          // O pet foi salvo; a foto pode ser enviada de novo em "Meus pets"
+        }
+      }
       this.form.reset();
+      this.photo.set(null);
       this.saved.emit(pet);
     } catch (e) {
       this.error.set(apiError(e, 'Não foi possível salvar o pet. Tente de novo.'));

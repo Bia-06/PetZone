@@ -1,4 +1,5 @@
 <ion-content>
+  <app-admin-header />
   <main id="main" class="page page--wide">
     <div class="head">
       <div>
@@ -71,20 +72,23 @@
 
         <div class="row__main">
           <p class="row__pet">
-            <span class="icon-circle" aria-hidden="true"><ion-icon [name]="serviceIcon(a.service.title)"></ion-icon></span>
+            <span [class]="'icon-circle ' + serviceClass(a.service.title)" aria-hidden="true"><ion-icon [name]="serviceIcon(a.service.title)"></ion-icon></span>
             <span>
               <strong>{{ a.pet.name }}</strong>
               <span class="row__meta">{{ SPECIES_LABEL[a.pet.species] }} · {{ a.pet.breed }}</span>
             </span>
           </p>
           <p class="row__info">
-            {{ a.service.title }} · {{ money(a.service.price) }} · Tutor: {{ a.client?.name }}
+            {{ servicesTitle(a) }} · {{ money(a.total) }} · Tutor: {{ a.client?.name }}
             @if (a.client?.phone) {
             · <a class="row__phone" [href]="phoneHref(a.client!.phone)">
               <ion-icon name="call-outline" aria-hidden="true"></ion-icon>{{ a.client!.phone }}
             </a>
             }
           </p>
+          @if (a.pickup) {
+          <p class="row__notes pickup-note"><ion-icon name="car-outline" aria-hidden="true"></ion-icon>Busca e entrega: {{ a.pickup_address }}</p>
+          }
           @if (a.notes) {
           <p class="row__notes">Obs.: {{ a.notes }}</p>
           }

@@ -19,8 +19,16 @@ export interface Appointment {
   date_time: string;
   status: AppointmentStatus;
   notes: string | null;
-  pet: { id: number; name: string; species: Species; breed: string };
+  pet: { id: number; name: string; species: Species; breed: string; photo_url?: string | null };
+  /** Primeiro serviço (compatibilidade) */
   service: Service;
+  /** Todos os serviços do agendamento */
+  services: Service[];
+  /** Soma dos preços */
+  total: number;
+  /** Busca e entrega no endereço do cliente */
+  pickup: boolean;
+  pickup_address: string | null;
   client?: { id: number; name: string; phone: string };
 }
 
@@ -38,4 +46,8 @@ export interface Client {
   phone: string;
   cpf: string | null;
   pet_count: number;
+  temporaryPassword?: string;
 }
+
+/** "Banho + Tosa" */
+export const servicesTitle = (a: Pick<Appointment, 'services'>) => a.services.map((s) => s.title).join(' + ');

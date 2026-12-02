@@ -1,0 +1,116 @@
+<ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="load($event)">
+    <ion-refresher-content pullingText="Puxe para atualizar" refreshingText="Atualizando…"></ion-refresher-content>
+  </ion-refresher>
+
+  <div class="page">
+    <app-client-header />
+
+    <main id="main">
+      <h1 class="heading title">Histórico</h1>
+
+      <!-- Abas: Próximos / Anteriores -->
+      <div class="tabs" role="tablist" aria-label="Tipo de agendamento">
+        <button type="button" role="tab" id="tab-anteriores" class="tab" aria-controls="history-panel"
+          [attr.aria-selected]="view() === 'anteriores'" [attr.tabindex]="view() === 'anteriores' ? 0 : -1"
+          (click)="setView('anteriores')" (keydown)="onTabKey($event)">
+          Anteriores <span class="tab__count">{{ past().length }}</span>
+        </button>
+        <button type="button" role="tab" id="tab-proximos" class="tab" aria-controls="history-panel"
+          [attr.aria-selected]="view() === 'proximos'" [attr.tabindex]="view() === 'proximos' ? 0 : -1"
+          (click)="setView('proximos')" (keydown)="onTabKey($event)">
+          Próximos <span class="tab__count">{{ upcoming().length }}</span>
+        </button>
+      </div>
+
+      <div aria-live="polite">
+        @if (message()) {
+        <p class="notice">{{ message() }}</p>
+        }
+      </div>
+      @if (error()) {
+      <p class="form-error" role="alert">{{ error() }}</p>
+      }
+
+      <section id="history-panel" role="tabpanel"
+        [attr.aria-labelledby]="view() === 'proximos' ? 'tab-proximos' : 'tab-anteriores'">
+
+        <!-- Resumo dos atendimentos concluídos -->
+        @if (!loading() && view() === 'anteriores' && completed().length) {
+        <ul class="stats" role="list">
+          <li class="card stat">
+            <span class="stat__n">{{ completed().length }}</span>
+            <span class="stat__l">{{ completed().length === 1 ? 'atendimento concluído' : 'atendimentos concluídos' }}</span>
+          </li>
+          <li class="card stat">
+            <span class="stat__n">{{ money(spent()) }}</span>
+            <span class="stat__l">em cuidados</span>
+          </li>
+        </ul>
+        }
+
+        @if (loading()) {
+        <p class="loading-text">Carregando histórico…</p>
+        } @else if (list().length === 0) {
+        <div class="card empty">
+          <img [src]="view() === 'proximos' ? '/img/dog-beach.jpg' : '/img/dog-and-cat.jpg'" alt="" width="900" height="600" />
+          <div class="empty__body">
+            @if (view() === 'proximos') {
+            <p>Você não tem agendamentos marcados. Que tal um banho esta semana?</p>
+            } @else {
+            <p>Seus atendimentos concluídos e cancelados aparecem aqui.</p>
+            }
+            <a class="btn btn--dark" routerLink="/client/booking">
+              <ion-icon name="calendar-outline" aria-hidden="true"></ion-icon>
+              Agendar serviço
+            </a>
+          </div>
+        </div>
+        } @else {
+        @for (g of groups(); track g.label) {
+        <h2 class="month">{{ g.label }}</h2>
+        <ul class="items" role="list">
+          @for (a of g.items; track a.id) {
+          <li class="card item svc-accent" [class]="serviceClass(a.service.title)"
+            [class.is-cancelled]="a.status === 'CANCELLED'">
+            <div class="item__top">
+              <span class="icon-circle" aria-hidden="true"><ion-icon [name]="serviceIcon(a.service.title)"></ion-icon></span>
+              <div class="item__body">
+                <p class="item__service">{{ servicesTitle(a) }} · {{ a.pet.name }}</p>
+                <p class="item__when">
+                  {{ longDate(a.date_time) }}, às {{ timeOf(a.date_time) }}
+                </p>
+              </div>
+            </div>
+
+            <div class="item__bottom">
+              <span class="item__meta">
+                <span class="item__price">{{ money(a.total) }}</span>
+                <span [class]="'badge badge--' + statusClass(a)">{{ statusLabel(a) }}</span>
+              </span>
+              @if (a.status === 'CONFIRMED' && view() === 'proximos') {
+              <button type="button" class="link" (click)="cancel(a)">
+                Cancelar<span class="sr-only"> {{ servicesTitle(a) }} de {{ a.pet.name }}</span>
+              </button>
+              } @else if (view() === 'anteriores') {
+              <button type="button" class="link" (click)="bookAgain(a)">
+                Agendar de novo<span class="sr-only"> para {{ a.pet.name }}</span>
+              </button>
+              }
+            </div>
+
+            @if (a.pickup) {
+            <p class="item__notes pickup-note"><ion-icon name="car-outline" aria-hidden="true"></ion-icon>Busca e entrega em casa</p>
+            }
+            @if (a.notes) {
+            <p class="item__notes">Obs.: {{ a.notes }}</p>
+            }
+          </li>
+          }
+        </ul>
+        }
+        }
+      </section>
+    </main>
+  </div>
+</ion-content>

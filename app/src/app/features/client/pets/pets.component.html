@@ -41,6 +41,11 @@
         <li>
           <app-pet-card [pet]="p">
             <div actions class="pet-actions">
+              <label class="icon-btn" [for]="'photo-' + p.id" [attr.aria-label]="(p.photo_url ? 'Trocar foto de ' : 'Adicionar foto de ') + p.name"
+                [title]="p.photo_url ? 'Trocar foto' : 'Adicionar foto'">
+                <ion-icon [name]="uploadingId() === p.id ? 'time-outline' : 'camera-outline'" aria-hidden="true"></ion-icon>
+              </label>
+              <input [id]="'photo-' + p.id" class="sr-only" type="file" accept="image/*" (change)="changePhoto(p, $event)" />
               <button type="button" class="icon-btn" (click)="book(p)" [attr.aria-label]="'Agendar serviço para ' + p.name">
                 <ion-icon name="calendar-outline" aria-hidden="true"></ion-icon>
               </button>

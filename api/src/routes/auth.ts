@@ -3,14 +3,17 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import { supabase } from '../db';
+import { auth } from '../middleware/auth';
+import { isValidCpf, isValidPhone, onlyDigits } from '../utils';
 
 const router = Router();
 
 const sign = (user: any) =>
   jwt.sign({ id: user.id, role: user.role }, process.env.JWT_SECRET!, { expiresIn: '2h' });
 
-const publicUser = (u: any) => ({
+export const publicUser = (u: any) => ({
   id: u.id, name: u.name, email: u.email, phone: u.phone, role: u.role,
+  mustChangePassword: !!u.must_change_password,
 });
 
 const findUserByEmail = async (email: string) => {
@@ -22,17 +25,21 @@ const findUserByEmail = async (email: string) => {
 // Cadastro de cliente (autocadastro)
 router.post('/register', async (req, res) => {
   const { name, email, phone, cpf, password } = req.body;
-  if (!name || !email || !phone || !password || password.length < 6) {
-    return res.status(400).json({ message: 'Dados inválidos (senha com mínimo de 6 caracteres)' });
+  if (!name?.trim() || !email || !password || password.length < 6) {
+    return res.status(400).json({ message: 'Preencha nome, e-mail e uma senha com pelo menos 6 caracteres.' });
   }
+  if (!isValidCpf(cpf)) return res.status(400).json({ message: 'Informe um CPF válido.' });
+  if (!isValidPhone(phone)) return res.status(400).json({ message: 'Informe o telefone com DDD.' });
   if (await findUserByEmail(email)) {
     return res.status(409).json({ message: 'E-mail já cadastrado' });
   }
+  const { data: cpfTaken } = await supabase.from('users').select('id').eq('cpf', onlyDigits(cpf)).maybeSingle();
+  if (cpfTaken) return res.status(409).json({ message: 'CPF já cadastrado. Entre com o e-mail dessa conta.' });
 
   const { data: user, error } = await supabase
     .from('users')
     .insert({
-      name, email, phone, cpf: cpf ?? null,
+      name: name.trim(), email, phone: onlyDigits(phone), cpf: onlyDigits(cpf),
       password_hash: bcrypt.hashSync(password, 10),
       role: 'CLIENT',
     })
@@ -105,6 +112,34 @@ router.post('/reset-password', async (req, res) => {
   if (upd.error) throw upd.error;
 
   res.json({ message: 'Senha redefinida com sucesso' });
+});
+
+// Trocar senha (primeiro acesso ou pelo perfil)
+router.post('/change-password', auth, async (req, res) => {
+  const { id } = (req as any).user;
+  const { currentPassword, newPassword } = req.body;
+  if (!newPassword || newPassword.length < 6) {
+    return res.status(400).json({ message: 'A nova senha precisa ter pelo menos 6 caracteres.' });
+  }
+  const { data: user, error } = await supabase.from('users').select('*').eq('id', id).single();
+  if (error) throw error;
+
+  // No primeiro acesso a pessoa acabou de entrar com a senha provisória: não pedimos de novo
+  if (!user.must_change_password && !bcrypt.compareSync(currentPassword ?? '', user.password_hash)) {
+    return res.status(400).json({ message: 'A senha atual está incorreta.' });
+  }
+  if (bcrypt.compareSync(newPassword, user.password_hash)) {
+    return res.status(400).json({ message: 'A nova senha precisa ser diferente da atual.' });
+  }
+
+  const { data: updated, error: upErr } = await supabase
+    .from('users')
+    .update({ password_hash: bcrypt.hashSync(newPassword, 10), must_change_password: false })
+    .eq('id', id)
+    .select()
+    .single();
+  if (upErr) throw upErr;
+  res.json({ message: 'Senha alterada com sucesso', user: publicUser(updated) });
 });
 
 export default router;

@@ -13,8 +13,20 @@ export const supabase = createClient(url, key, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 
-// Seed: serviços e um admin inicial (só se estiver vazio)
+export const PET_PHOTOS_BUCKET = 'pet-photos';
+
+// Seed: serviços, um admin inicial (só se estiver vazio) e a pasta pública de fotos dos pets
 export async function initDb(): Promise<void> {
+  const { data: buckets } = await supabase.storage.listBuckets();
+  if (!buckets?.some((b) => b.name === PET_PHOTOS_BUCKET)) {
+    const { error } = await supabase.storage.createBucket(PET_PHOTOS_BUCKET, {
+      public: true,
+      fileSizeLimit: '2MB',
+      allowedMimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
+    });
+    if (error) throw error;
+  }
+
   const services = await supabase.from('services').select('id', { count: 'exact' }).limit(1);
   if (services.error) throw services.error;
   if (services.count === 0) {

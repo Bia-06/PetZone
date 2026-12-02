@@ -1,0 +1,150 @@
+<ion-content>
+  <div class="page">
+    <app-client-header />
+
+    <main id="main">
+      <h1 class="heading title">Meu perfil</h1>
+
+      @if (loading()) {
+      <p class="loading-text">Carregando perfil…</p>
+      } @else if (loadError()) {
+      <p class="form-error" role="alert">{{ loadError() }}</p>
+      } @else {
+
+      <!-- Dados pessoais e endereço -->
+      <!-- Dois grupos (dados + endereço) no mesmo formulário: usa o submit nativo, sem recarregar a página -->
+      <form (submit)="$event.preventDefault(); save()" novalidate>
+        <section class="card block" aria-labelledby="data-title" [formGroup]="data">
+          <h2 id="data-title" class="block__title">
+            <ion-icon name="person-circle-outline" aria-hidden="true"></ion-icon>Dados pessoais
+          </h2>
+
+          <div class="field">
+            <label class="field__label" for="p-name">Nome completo</label>
+            <input id="p-name" class="input" type="text" formControlName="name" autocomplete="name"
+              [attr.aria-invalid]="show('name') ? 'true' : null" />
+            @if (show('name')) {
+            <p class="field__error">Informe seu nome.</p>
+            }
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="p-email">E-mail</label>
+            <input id="p-email" class="input" type="email" [value]="profile()?.email" readonly aria-describedby="p-email-hint" />
+            <p id="p-email-hint" class="field__hint">O e-mail é usado para entrar e não pode ser alterado aqui.</p>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label class="field__label" for="p-cpf">CPF</label>
+              <input id="p-cpf" class="input" type="text" appMask="cpf" formControlName="cpf" placeholder="000.000.000-00"
+                [attr.aria-invalid]="show('cpf') ? 'true' : null" />
+              @if (show('cpf')) {
+              <p class="field__error">Informe um CPF válido.</p>
+              }
+            </div>
+            <div class="field">
+              <label class="field__label" for="p-phone">Telefone</label>
+              <input id="p-phone" class="input" type="tel" appMask="phone" formControlName="phone" autocomplete="tel"
+                placeholder="(14) 99999-9999" [attr.aria-invalid]="show('phone') ? 'true' : null" />
+              @if (show('phone')) {
+              <p class="field__error">Telefone com DDD.</p>
+              }
+            </div>
+          </div>
+        </section>
+
+        <section class="card block" aria-labelledby="addr-title">
+          <h2 id="addr-title" class="block__title">
+            <ion-icon name="location-outline" aria-hidden="true"></ion-icon>Endereço
+          </h2>
+          <p class="notice block__intro">
+            Usado quando você escolhe <strong>busca e entrega</strong> no agendamento: buscamos e levamos seu pet em casa.
+          </p>
+
+          @if (!editAddress() && formatAddress(profile()?.address)) {
+          <p class="address-line">{{ formatAddress(profile()?.address) }}</p>
+          <div class="chips">
+            <button type="button" class="chip" (click)="editAddress.set(true)">Alterar endereço</button>
+            <button type="button" class="chip" (click)="removeAddress()">Remover endereço</button>
+          </div>
+          } @else {
+          <app-address-fields [group]="address" idPrefix="p-addr" />
+          }
+        </section>
+
+        @if (saveError()) {
+        <p class="form-error" role="alert">{{ saveError() }}</p>
+        }
+        <div aria-live="polite">
+          @if (saveMessage()) {
+          <p class="notice saved"><ion-icon name="checkmark-outline" aria-hidden="true"></ion-icon>{{ saveMessage() }}</p>
+          }
+        </div>
+
+        <button class="btn btn--dark" type="submit" [disabled]="saving()">
+          {{ saving() ? 'Salvando…' : 'Salvar dados' }}
+        </button>
+      </form>
+
+      <!-- Senha -->
+      <form class="card block pass-block" [formGroup]="pass" (ngSubmit)="changePassword()" novalidate aria-labelledby="pass-title">
+        <h2 id="pass-title" class="block__title">
+          <ion-icon name="key-outline" aria-hidden="true"></ion-icon>Trocar senha
+        </h2>
+
+        <div class="field">
+          <label class="field__label" for="p-current">Senha atual</label>
+          <div class="input-wrap">
+            <input #cur id="p-current" class="input" type="password" formControlName="current" autocomplete="current-password"
+              [attr.aria-invalid]="showPass('current') ? 'true' : null" />
+            <app-password-toggle [for]="cur" />
+          </div>
+          @if (showPass('current')) {
+          <p class="field__error">Informe sua senha atual.</p>
+          }
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="p-new">Nova senha</label>
+          <div class="input-wrap">
+            <input #np id="p-new" class="input" type="password" formControlName="password" autocomplete="new-password"
+              placeholder="Mínimo de 6 caracteres" [attr.aria-invalid]="showPass('password') ? 'true' : null" />
+            <app-password-toggle [for]="np" />
+          </div>
+          @if (showPass('password')) {
+          <p class="field__error">A senha precisa ter pelo menos 6 caracteres.</p>
+          }
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="p-confirm">Confirmar nova senha</label>
+          <div class="input-wrap">
+            <input #cp id="p-confirm" class="input" type="password" formControlName="confirm" autocomplete="new-password"
+              [attr.aria-invalid]="showPass('confirm') || passMismatch() ? 'true' : null" />
+            <app-password-toggle [for]="cp" />
+          </div>
+          @if (showPass('confirm')) {
+          <p class="field__error">Confirme a nova senha.</p>
+          } @else if (passMismatch()) {
+          <p class="field__error">As senhas não coincidem.</p>
+          }
+        </div>
+
+        @if (passError()) {
+        <p class="form-error" role="alert">{{ passError() }}</p>
+        }
+        <div aria-live="polite">
+          @if (passMessage()) {
+          <p class="notice saved"><ion-icon name="checkmark-outline" aria-hidden="true"></ion-icon>{{ passMessage() }}</p>
+          }
+        </div>
+
+        <button class="btn btn--light" type="submit" [disabled]="passSaving()">
+          {{ passSaving() ? 'Trocando…' : 'Trocar senha' }}
+        </button>
+      </form>
+      }
+    </main>
+  </div>
+</ion-content>

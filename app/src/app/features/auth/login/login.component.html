@@ -11,8 +11,11 @@
 
     <div class="field">
       <label class="field__label" for="password">Senha</label>
-      <input id="password" class="input" type="password" formControlName="password" autocomplete="current-password"
-        placeholder="Sua senha" [attr.aria-invalid]="show('password') ? 'true' : null" />
+      <div class="input-wrap">
+        <input #pass id="password" class="input" type="password" formControlName="password" autocomplete="current-password"
+          placeholder="Sua senha" [attr.aria-invalid]="show('password') ? 'true' : null" />
+        <app-password-toggle [for]="pass" />
+      </div>
       @if (show('password')) {
       <p class="field__error">Informe sua senha.</p>
       }

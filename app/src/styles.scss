@@ -14,6 +14,9 @@
   --color-brand-shade: #987ab1;
   --color-brand-tint: #b597ce;
   --color-brand-ink: #432654;
+  /* Roxo de fundo com texto branco: contraste 5,4:1 (WCAG AA) */
+  --color-brand-strong: #7f5aa0;
+  --color-brand-soft: #f3eef7;
   --color-pure-black: #000000;
   --color-bone: #ffffff;
   --color-ash-grey: #c9c9cd;
@@ -23,6 +26,8 @@
   --gradient-cobalt-wash: linear-gradient(to right, #1227fd, #6fa0ff);
 
   /* Fontes */
+  /* Fonte arredondada da marca (combina com o logo), usada nos títulos sobre foto */
+  --font-brand: 'Nunito Variable', 'DM Sans Variable', system-ui, sans-serif;
   --font-display: 'DM Sans Variable', 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-ui: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
@@ -58,7 +63,7 @@
   --card-padding: 24px;
 
   /* Foto do céu das telas de entrada (design.md, 7.1) */
-  --auth-sky-photo: url('/img/sky.jpg');
+  --auth-hero-photo: url('/img/petshop-table.jpg');
 }
 
 /* Variáveis do Ionic alinhadas ao design (html:root vence o :root do Ionic) */
@@ -69,10 +74,10 @@ html:root {
   --ion-text-color-rgb: 31, 31, 31;
   --ion-font-family: var(--font-ui);
 
-  --ion-color-primary: var(--color-brand);
-  --ion-color-primary-rgb: 173, 139, 201;
-  --ion-color-primary-contrast: var(--color-brand-ink);
-  --ion-color-primary-contrast-rgb: 67, 38, 84;
+  --ion-color-primary: var(--color-brand-strong);
+  --ion-color-primary-rgb: 127, 90, 160;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
   --ion-color-primary-shade: var(--color-brand-shade);
   --ion-color-primary-tint: var(--color-brand-tint);
 
@@ -200,8 +205,9 @@ img {
 }
 
 .btn--dark {
-  background: var(--color-brand);
-  color: var(--color-brand-ink);
+  background: var(--color-brand-strong);
+  border-color: var(--color-brand-strong);
+  color: #ffffff;
 }
 
 .btn--light {
@@ -490,9 +496,9 @@ select.input {
 
   &[aria-pressed='true'],
   &[aria-checked='true'] {
-    background: var(--color-brand);
-    border-color: var(--color-brand-ink);
-    color: var(--color-brand-ink);
+    background: var(--color-brand-strong);
+    border-color: var(--color-brand-strong);
+    color: #ffffff;
   }
 
   ion-icon {
@@ -639,9 +645,10 @@ select.input {
   padding: 0;
   text-align: left;
 
+  /* Altura fixa: o atributo height do <img> não pode esticar a foto e esconder o botão */
   img {
     width: 100%;
-    aspect-ratio: 16 / 9;
+    height: clamp(120px, 22vh, 180px);
     object-fit: cover;
   }
 
@@ -674,4 +681,142 @@ ion-modal.sheet-modal {
   height: auto;
   object-fit: contain;
   flex-shrink: 0;
+}
+
+/* ---------- 10. Cores por serviço ----------
+   Cada serviço tem um fundo claro e uma cor escura (contraste mínimo de 4,7:1).
+   A cor nunca é o único sinal: o nome do serviço e o ícone sempre aparecem juntos. */
+.svc--bath     { --svc-bg: #e3f0fb; --svc-fg: #1d5e9c; }
+.svc--grooming { --svc-bg: #fdeedd; --svc-fg: #9a4a0b; }
+.svc--vet      { --svc-bg: #e3f4ea; --svc-fg: #1f6b43; }
+.svc--vaccine  { --svc-bg: #fbe7ee; --svc-fg: #a3264f; }
+.svc--other    { --svc-bg: #f3eef7; --svc-fg: #7f5aa0; }
+
+/* Ícone do serviço em círculo colorido */
+.svc .icon-circle,
+.icon-circle.svc {
+  background: var(--svc-bg);
+  border-color: transparent;
+  color: var(--svc-fg);
+}
+
+/* Etiqueta com o nome do serviço */
+.svc-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  background: var(--svc-bg);
+  color: var(--svc-fg);
+  font: 600 12px/1 var(--font-ui);
+  letter-spacing: 0.015em;
+  white-space: nowrap;
+
+  ion-icon {
+    font-size: 14px;
+  }
+}
+
+/* Faixa de cor à esquerda em cartões de agendamento */
+.svc-accent {
+  border-left: 4px solid var(--svc-fg);
+}
+
+/* ---------- 11. Campo com botão (mostrar senha) ---------- */
+.input-wrap {
+  position: relative;
+
+  .input {
+    padding-right: 60px;
+  }
+}
+
+.input-wrap__btn {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-graphite);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--color-ink);
+    background: var(--color-mist);
+  }
+
+  ion-icon {
+    font-size: 22px;
+  }
+}
+
+/* ---------- 12. Indicador de passos (cadastro e agendamento) ---------- */
+.steps__text {
+  margin: 0 0 8px;
+  font: 500 14px/20px var(--font-ui);
+  color: var(--color-slate);
+}
+
+.steps__bar {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 6px;
+}
+
+.steps__seg {
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-ash-grey);
+
+  &.is-on {
+    background: var(--color-brand-strong);
+  }
+}
+
+/* Botões empilhados no fim dos formulários */
+.form-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.form-actions--row {
+  flex-direction: row;
+
+  .btn {
+    flex: 1;
+  }
+
+  .btn--light {
+    flex: 0 0 auto;
+    width: auto;
+  }
+}
+
+/* Avatar com foto do pet */
+.avatar--photo {
+  border-color: transparent;
+}
+
+/* Aviso de busca e entrega em listas */
+.pickup-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  ion-icon {
+    font-size: 16px;
+    color: var(--color-brand-strong);
+  }
 }

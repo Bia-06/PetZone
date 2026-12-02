@@ -9,9 +9,10 @@ export interface Pet {
   weight: number | null;
   birth_date: string | null;
   notes: string | null;
+  photo_url?: string | null;
 }
 
-export type NewPet = Omit<Pet, 'id' | 'owner_id'>;
+export type NewPet = Omit<Pet, 'id' | 'owner_id' | 'photo_url'>;
 
 export const SPECIES_LABEL: Record<Species, string> = {
   DOG: 'Cachorro',

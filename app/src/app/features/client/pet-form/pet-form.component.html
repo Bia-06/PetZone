@@ -6,6 +6,29 @@
     </button>
   </div>
 
+  <!-- Foto (opcional): galeria ou câmera do celular -->
+  <div class="photo-pick">
+    <span class="avatar avatar--lg" [class.avatar--photo]="photo()" aria-hidden="true">
+      @if (photo()) {
+      <img [src]="photo()" alt="" />
+      } @else {
+      <ion-icon name="paw-outline"></ion-icon>
+      }
+    </span>
+    <div class="photo-pick__body">
+      <label class="btn btn--light btn--auto photo-pick__btn" for="pet-photo">
+        <ion-icon name="camera-outline" aria-hidden="true"></ion-icon>
+        {{ photo() ? 'Trocar foto' : 'Adicionar foto' }}
+      </label>
+      <input id="pet-photo" class="sr-only" type="file" accept="image/*" (change)="onPhoto($event)"
+        aria-describedby="pet-photo-hint" />
+      <p id="pet-photo-hint" class="field__hint" aria-live="polite">{{ photoError() || 'Opcional. Escolha da galeria ou tire na hora.' }}</p>
+      @if (photo()) {
+      <button type="button" class="link" (click)="photo.set(null)">Remover foto</button>
+      }
+    </div>
+  </div>
+
   <div class="field">
     <label class="field__label" for="pet-name">Nome do pet</label>
     <input id="pet-name" class="input" type="text" formControlName="name" placeholder="Thor" autocomplete="off"
